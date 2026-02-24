@@ -1,0 +1,55 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ── 匯率快取 ──────────────────────────
+model ExchangeRate {
+  id           String   @id @default(cuid())
+  fromCurrency String   // 來源幣別 e.g. "RMB"
+  toCurrency   String   // 目標幣別 e.g. "TWD"
+  rate         Float    // 匯率
+  fetchedAt    DateTime @default(now())
+
+  @@index([fromCurrency, toCurrency, fetchedAt])
+}
+
+// ── 計算機紀錄 ──────────────────────────
+model CalculatorRecord {
+  id               String   @id @default(cuid())
+  unitPrice        Float    // 產品單價
+  quantity         Int      // 數量
+  shippingCost     Float    // 運費
+  shippingCurrency String   @default("TWD") // 運費幣值
+  importTaxRate    Float    @default(3)      // 進口稅率 %
+  currency         String   @default("RMB") // TWD, RMB, USD
+  note             String?  // 備注
+  results          String   // JSON: 各毛利率的計算結果
+  extraItems       String?  // JSON: 額外費用項目 [{name, amount, perUnit}]
+  items            String?  // JSON: 多品項模式 [{name, unitPrice, quantity, shippingCost}]
+  sumState         String?  // JSON: 加總面板狀態 {selectedNames, roundMode}
+  shareToken       String?  @unique // 分享連結 token
+  createdBy        String?  // 建立者名稱
+  createdById      String?  // 建立者 ID
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @default(now()) @updatedAt
+}
+
+// ── 使用者（簡易版認證）──────────────────
+model User {
+  id       String @id @default(cuid())
+  username String @unique
+  password String // SHA-256 hashed
+  name     String
+  role     String @default("USER") // "ADMIN" | "USER"
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+}

@@ -1,0 +1,29 @@
+version: '3.8'
+
+services:
+  # PostgreSQL 資料庫
+  db:
+    image: postgres:15-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: calculator
+      POSTGRES_USER: calcuser
+      POSTGRES_PASSWORD: calcpass123
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  # Next.js 應用程式
+  app:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: "postgresql://calcuser:calcpass123@db:5432/calculator"
+    depends_on:
+      - db
+
+volumes:
+  pgdata:
